@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キャッシュレス管理</title><style>
+body{font-family:sans-serif;max-width:900px;margin:auto;padding:16px}input,select,button{padding:8px;margin:4px;width:100%}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px}.card{border:1px solid #ccc;padding:8px;margin:8px 0}
+</style></head><body>
+<h2>キャッシュレス管理</h2>
+<div class=card>
+<input type=date id=d><input id=p placeholder="場所">
+<select id=m><option>PayPay</option><option>楽天ペイ</option><option>d払い</option><option>au PAY</option><option>メルペイ</option><option>AEON Pay</option></select>
+<input type=number id=a placeholder="金額">
+<select id=r><option value=.1>10%</option><option value=.2>20%</option></select>
+<button onclick="add()">追加</button><button onclick="resetAll()">全リセット</button></div>
+<div id=s></div><table><thead><tr><th>日付</th><th>場所</th><th>決済</th><th>金額</th><th>還元</th><th></th></tr></thead><tbody id=t></tbody></table>
+<script>
+const KEY='cpdata';d.value=new Date().toISOString().slice(0,10);
+const methods=["PayPay","楽天ペイ","d払い","au PAY","メルペイ","AEON Pay"];
+function load(){return JSON.parse(localStorage.getItem(KEY)||'[]')}
+function save(x){localStorage.setItem(KEY,JSON.stringify(x))}
+function calcPts(v,rate,used){let p=Math.floor(v*rate);p=Math.min(p,1500);p=Math.min(p,Math.max(0,2500-used));return p}
+function render(){let arr=load().sort((a,b)=>b.ts-a.ts),used={};methods.forEach(x=>used[x]=0);
+let rows='';arr.forEach(e=>{e.pt=calcPts(e.amount,e.rate,used[e.method]);used[e.method]+=e.pt;rows+=`<tr><td>${e.date}</td><td>${e.place}</td><td>${e.method}</td><td>${e.amount}</td><td>${e.pt}</td><td><button onclick="del(${e.ts})">削除</button></td></tr>`});t.innerHTML=rows;
+let h='';methods.forEach(m=>{let spend=arr.filter(x=>x.method==m).reduce((s,x)=>s+x.amount,0);let pt=used[m],rem=2500-pt;
+let add20=rem>0?Math.ceil(rem/0.2):0,add10=rem>0?Math.ceil(rem/0.1):0;
+h+=`<div class=card><b>${m}</b><br>利用額:${spend}円<br>獲得:${pt}pt<br>残:${rem}pt<br>20%あと:${add20}円<br>10%あと:${add10}円</div>`});s.innerHTML=h;save(arr)}
+function add(){let arr=load();arr.push({ts:Date.now(),date:d.value,place:p.value,method:m.value,amount:+a.value,rate:+r.value});save(arr);p.value='';a.value='';render()}
+function del(ts){save(load().filter(x=>x.ts!=ts));render()}
+function resetAll(){if(confirm('全削除?')){localStorage.removeItem(KEY);render()}}
+render();
+</script></body></html>
